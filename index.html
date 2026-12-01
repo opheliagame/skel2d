@@ -134,5 +134,20 @@ html,body {margin:0;padding:0;width:100%;height:100%;}
 <script>
 app = new sk2app.Application(document.querySelector("div"));
 </script>
+<!-- Optional livecoding plugin (AGPL-3.0 Strudel); skel2d works without it. -->
+<script type="importmap">
+{
+	"imports": {
+		"@strudel/core": "https://cdn.jsdelivr.net/npm/@strudel/core@1.2.5/dist/index.mjs",
+		"@strudel/mini": "https://cdn.jsdelivr.net/npm/@strudel/mini@1.2.5/dist/index.mjs",
+		"fraction.js": "https://cdn.jsdelivr.net/npm/fraction.js@5.3.4/dist/fraction.mjs"
+	}
+}
+</script>
+<script type="module">
+import * as sk2live from "./src/skel2d_live.mjs";
+window.sk2live = sk2live;
+app.on_live_ready(sk2live.live);
+</script>
 </body>
 </html>

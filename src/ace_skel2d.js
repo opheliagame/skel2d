@@ -38,7 +38,8 @@ var skel2d_rules = [
 		item("keyword", "^skeleton", "skel-header", "skel-body"),
 		item("keyword", "^anim", "anim-header", "anim-body"),
 		item("keyword", "^skin", "skin-header", "skin-body"),
-		item("keyword", "^order", "invalid", "order-body", true)
+		item("keyword", "^order", "invalid", "order-body", true),
+		item("keyword", "^live", "live-header", "live-body")
 	]),
 
 	// skel
@@ -125,6 +126,22 @@ var skel2d_rules = [
 	timeline_state("attachment", "slot", "[a-zA-Z_\\-][\\w\\-]*"),
 	timeline_state("flip", "keyword", "(?:true|false)"),
 
+	// live
+
+	line_state("live-header", "live-body", [
+		rule("anim-timing", "\\d+(?:\\.\\d+)?cps")
+	]),
+
+	body_state("live-body", "start", 1, [
+		item("bone", re.tl_bone, "live-item", "live-bone-props", true),
+		item("slot", re.tl_slot, "live-item", "live-slot-props", true)
+	]),
+
+	line_state("live-item", null, []),
+
+	live_props_state("live-bone-props", "[xyrijst]"),
+	live_props_state("live-slot-props", "[rgba@]"),
+
 	// skin
 
 	line_state("skin-header", "skin-body", [
@@ -196,6 +213,24 @@ function timeline_state(name, token, regex)
 		rule(["anim-timing", "operator"], "(" + re.tl_opt_mid   + ")" + "(-*>)"),
 		rule(["anim-timing", "operator"], "(" + re.tl_opt_right + ")" + "(-*>)")
 	]);
+}
+
+// value rules go after the block-exit rule so that a non-indented line still ends the block
+function live_props_state(name, props)
+{
+	var state = body_state(name, "live-body", 2, [
+		{token: ["text", "property"], regex: "(^\\t\\t)(" + props + ")(?=\\s)"}
+	]);
+
+	var exit = state.rules.findIndex(function(r) { return r.regex.lastIndexOf("^(?=", 0) === 0; });
+
+	state.rules.splice(exit + 1, 0,
+		{token: "string", regex: '"(?:[^"\\\\]|\\\\.)*"'},
+		{token: "value", regex: "-?\\d+(?:\\.\\d+)?"},
+		{token: "text", regex: '[^\\s"#\\d]+'}
+	);
+
+	return state;
 }
 
 function comment_state()

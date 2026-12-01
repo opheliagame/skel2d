@@ -34,6 +34,8 @@ sample: https://urraka.github.io/skel2d/#2327f320712b6f6e13be34c8a4e32747
     - [Defining skins](#defining-skins)
   - **Draw order**
     - [Defining the draw order](#defining-the-draw-order)
+  - **Livecoding**
+    - [Live patterns](#live-patterns)
 
 #### Defining a skeleton hierarchy
 
@@ -543,3 +545,46 @@ order
 It's simply a list of slots from the skeleton. The ones on top will be drawn first, so they will
 appear in the back of following slots. Unlisted slots will be pushed at the end of the list in the
 order they were defined in the skeleton.
+
+#### Live patterns
+
+A `live` block binds bone and slot properties to time-indexed patterns, in the style of
+[Strudel](https://strudel.cc)/TidalCycles. Patterns loop once per **cycle**. Press **Cmd+Enter**
+(macOS) or **Ctrl+Enter** to evaluate. Live code never runs on its own, e.g. when a document is loaded.
+
+```
+live 0.5cps                       # cycles per second (optional, default 0.5)
+	arm
+		r [0, [20, 35], 0]        # 3 slices: 0, then 20/35 in the middle slice, then 0
+		x "0 40".smooth("sio")    # mini-notation, eased between steps
+	@head
+		@ "<open closed>"         # alternate attachments every cycle
+```
+
+- Bone properties: `x y r i j s t`. Slot properties: `r g b a @`. Names resolve like elsewhere in the format.
+- A value can be:
+  - a constant
+  - an array, where nested arrays subdivide a slice
+  - a mini-notation string (`"0 [20 35] 0"`, `"<a b>"`, `~` rest, `*2`, …)
+  - any Strudel pattern expression (`sine.range(-20, 20)`, `"0 20".fast(2)`, …)
+- Values step by default. `.smooth(easing)` eases into the next value (`li`, `si`, `so`, `sio`).
+  During a rest, the last value is held.
+- `x`, `y` and `r` are offsets from the setup pose and `i`/`j` multiply it, as in animation timelines.
+  Live values override keyframe animations for the same property.
+- Re-evaluating swaps patterns without resetting the clock. If evaluation fails, the previous patterns
+  keep playing and the error is shown. Removing the `live` block and re-evaluating stops everything.
+
+The same API is available from JavaScript as `sk2live`, e.g. from [Hydra](https://hydra.ojack.xyz)
+running on the same page:
+
+```js
+sk2live.bone("arm").r(sk2live.smooth("sio", [0, [20, 35], 0]))
+sk2live.slot("head").attachment("<open closed>")
+sk2live.setcps(1)
+sk2live.hush()
+s0.init({src: app.dom.canvas}) // use the skel2d canvas as a Hydra source
+```
+
+Strudel (AGPL-3.0) is loaded only by the optional `src/skel2d_live.mjs` plugin. The rest of skel2d works
+without it. Run `npm install && npm test` to run the pattern tests. Design notes:
+[ADR 0001](docs/adr/0001-time-indexed-patterns.md).

@@ -25,6 +25,7 @@ function Application(root)
 	this.renderer = new SkeletonRenderer(this.gfx);
 	this.skeleton_data = null;
 	this.skeleton = null;
+	this.live = null;
 
 	this.gist_user = null;
 	this.gist_document = null;
@@ -603,6 +604,15 @@ Application.prototype.create_editor = function()
 		readonly: true
 	});
 
+	var app = this;
+
+	editor.commands.addCommand({
+		name: "evaluateLive",
+		bindKey: {win: "Ctrl-Enter", mac: "Command-Enter|Ctrl-Enter"},
+		exec: function() { app.evaluate_live(); },
+		readOnly: true
+	});
+
 	editor.commands.bindKey("ctrl+shift+k",     editor.commands.commands["removeline"]);
 	editor.commands.bindKey("ctrl+shift+up",    editor.commands.commands["movelinesup"]);
 	editor.commands.bindKey("ctrl+shift+down",  editor.commands.commands["movelinesdown"]);
@@ -777,6 +787,36 @@ Application.prototype.on_animation_stop = function()
 	this.playing_count--;
 }
 
+Application.prototype.on_live_ready = function(live)
+{
+	var app = this;
+
+	this.live = live;
+	live.onchange = function() { app.invalidate(); };
+	live.onerror = function(err) { app.show_message("live: " + err.message, 4000); };
+}
+
+// live patterns only run on an explicit Cmd/Ctrl+Enter so that opening a document never executes code
+Application.prototype.evaluate_live = function()
+{
+	this.update();
+
+	if (this.live === null)
+	{
+		this.show_message("live patterns are unavailable (failed to load src/skel2d_live.mjs)", 4000);
+		return;
+	}
+
+	try
+	{
+		this.live.evaluate(this.skeleton_data.live);
+	}
+	catch (err)
+	{
+		this.show_message("live: " + err.message, 4000);
+	}
+}
+
 Application.prototype.get_skin = function(name)
 {
 	var index = this.skeleton !== null ? find(this.skeleton.skins, name) : 0;
@@ -835,13 +875,14 @@ Application.prototype.draw = function()
 {
 	var time = performance.now() / 1000;
 	var dt = time - this.time;
+	var cycle = this.live !== null && this.live.active ? this.live.cycle() : null;
 
 	var viewports = this.viewports;
 
 	for (var i = 0, n = viewports.length; i < n; i++)
-		viewports[i].draw(dt);
+		viewports[i].draw(dt, cycle);
 
-	if (this.playing_count > 0)
+	if (this.playing_count > 0 || cycle !== null)
 		requestAnimationFrame(this.frame_callback);
 	else
 		this.invalidated = false;

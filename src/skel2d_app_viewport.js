@@ -444,7 +444,7 @@ Viewport.prototype.set_translation = function(x, y)
 	this.app.invalidate();
 }
 
-Viewport.prototype.draw = function(dt)
+Viewport.prototype.draw = function(dt, cycle)
 {
 	var gfx = this.app.gfx;
 	var renderer = this.app.renderer;
@@ -483,6 +483,9 @@ Viewport.prototype.draw = function(dt)
 			else
 				animation.apply(skeleton, 0, 0, 1);
 		}
+
+		if (cycle !== null && cycle !== undefined)
+			this.app.live.apply(skeleton, cycle);
 
 		skeleton.update_transform();
 

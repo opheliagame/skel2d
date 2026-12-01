@@ -7,6 +7,7 @@ var StateSkeleton = 1;
 var StateSkin     = 2;
 var StateOrder    = 3;
 var StateAnim     = 4;
+var StateLive     = 5;
 
 var cmd = {
 	set_frame:      0,
@@ -46,6 +47,7 @@ var re = {
 	skin: /^skin(?:\s|$)/,
 	anim: /^anim(?:\s|$)/,
 	order: /^order(?:\s|$)/,
+	live: /^live(?:\s|$)/,
 	state_end: /^[^\t]/,
 
 	skel_bone: /^\t[a-zA-Z_\-][\w\-]*(?:\.[a-zA-Z_\-][\w\-]*)*(?:\s|$)/,
@@ -57,6 +59,8 @@ var re = {
 	anim_item: /^\t@?[a-zA-Z_\-][\w\-]*(?:\.[a-zA-Z_\-][\w\-]*)*(?:\s|$)/,
 	anim_timeline: /^\t\t.\s/,
 	anim_item_end: /^\t[^\t]/,
+
+	live_prop: /^\t\t(\S+)\s+(.*\S)\s*$/,
 
 	order_slot: /^\t@[a-zA-Z_\-][\w\-]*(?:\.[a-zA-Z_\-][\w\-]*)*(?:\s|$)/,
 
@@ -76,6 +80,7 @@ var re = {
 	token_prop_d: /^d\d+(?:\.\d+)?$/,
 	token_bone: /^[a-zA-Z_\-][\w\-]*(?:\.[a-zA-Z_\-][\w\-]*)*$/,
 	token_fps: /^\d+fps$/,
+	token_cps: /^(\d+(?:\.\d+)?)cps$/,
 	token_attachment: /^[a-zA-Z_\-][\w\-]*$/,
 	token_bool: /^(?:true|false)$/,
 	token_timeline_value: /^[+*]?-?\d+(?:\.\d+)?$/,
@@ -135,12 +140,15 @@ function parse(source)
 	var current_animation = null;
 	var current_animation_item = null;
 	var current_skin = null;
+	var live = {cps: null, bindings: []};
+	var current_live_item = null;
 
 	for (var i = 0; i < nlines; i++)
 	{
 		var line = lines[i];
 		var len = line.length;
 		var prev_line = i - 1;
+		var line_number = i + 1;
 
 		if (line.charAt(len - 1) === "\r")
 			line = line.substr(0, --len);
@@ -204,6 +212,17 @@ function parse(source)
 				else if (re.order.test(line))
 				{
 					state = StateOrder;
+				}
+				else if (re.live.test(line))
+				{
+					var tokens = split_line(line);
+					var m = null;
+
+					for (var j = 1, n = tokens.length; j < n; j++)
+						if ((m = re.token_cps.exec(tokens[j])) && parseFloat(m[1]) > 0)
+							live.cps = parseFloat(m[1]);
+
+					state = StateLive;
 				}
 				else if (re.anim.test(line))
 				{
@@ -330,6 +349,33 @@ function parse(source)
 				else if (re.anim_item_end.test(line))
 				{
 					current_animation_item = null;
+				}
+			}
+			break;
+
+			case StateLive:
+			{
+				if (re.state_end.test(line))
+				{
+					state = StateNone;
+					i = prev_line;
+
+					current_live_item = null;
+				}
+				else if (re.anim_item.test(line))
+				{
+					current_live_item = split_line(line)[0];
+				}
+				else if (current_live_item !== null && re.live_prop.test(line))
+				{
+					var binding = parse_live_prop(current_live_item, line, line_number);
+
+					if (binding !== null)
+						live.bindings.push(binding);
+				}
+				else if (re.anim_item_end.test(line))
+				{
+					current_live_item = null;
 				}
 			}
 			break;
@@ -576,8 +622,61 @@ function parse(source)
 			"slots": slots,
 			"skins": merge_skins(attachments, skins)
 		},
-		"animations": animations
+		"animations": animations,
+		"live": live
 	};
+}
+
+function parse_live_prop(item, line, line_number)
+{
+	var m = re.live_prop.exec(line);
+	var prop = m[1];
+	var is_slot = item.charAt(0) === "@";
+
+	if (is_slot ? "@rgba".indexOf(prop) === -1 : "xyrijst".indexOf(prop) === -1)
+		return null;
+
+	var expr = strip_live_comment(m[2]);
+
+	if (expr === "")
+		return null;
+
+	return {
+		target: is_slot ? "slot" : "bone",
+		name: is_slot ? item.substr(1) : item,
+		prop: prop,
+		expr: expr,
+		line: line_number
+	};
+}
+
+// strips a trailing "# comment" that is outside of string literals
+function strip_live_comment(str)
+{
+	var quote = null;
+
+	for (var i = 0, n = str.length; i < n; i++)
+	{
+		var ch = str.charAt(i);
+
+		if (quote !== null)
+		{
+			if (ch === "\\")
+				i++;
+			else if (ch === quote)
+				quote = null;
+		}
+		else if (ch === '"' || ch === "'" || ch === "`")
+		{
+			quote = ch;
+		}
+		else if (ch === "#" && (i === 0 || /\s/.test(str.charAt(i - 1))) && (i + 1 === n || /\s/.test(str.charAt(i + 1))))
+		{
+			return str.substring(0, i).trim();
+		}
+	}
+
+	return str.trim();
 }
 
 function merge_skins(attachments, skins)

@@ -1,0 +1,12 @@
+{
+  "name": "skel2d",
+  "private": true,
+  "description": "2D skeletal animation tool",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@strudel/core": "1.2.5",
+    "@strudel/mini": "1.2.5"
+  }
+}
