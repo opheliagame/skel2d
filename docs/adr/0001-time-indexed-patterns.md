@@ -135,6 +135,10 @@ Hydra running on the same page as skel2d drives skeletons through the same JS AP
 as a source (`s0.init({src: app.dom.canvas})`). `LiveSet` takes an injectable clock (`new LiveSet({now})`),
 e.g. one derived from Hydra's `time`. `@strudel/hydra`'s `H()` is the precedent for the reverse direction.
 
+In the standalone Hydra editor, `src/skel2d_hydra.js` loads skel2d and the plugin with `loadScript`. It
+resolves Strudel from jsDelivr's `+esm` builds pinned to the same version, instead of the importmap, and renders
+to a transparent canvas for `s0.init`. See the README section "Using skel2d inside Hydra".
+
 ## Consequences
 
 Positive
@@ -169,4 +173,4 @@ Browser behaviour (CDN importmap, Cmd+Enter, highlighting) was checked in Chrome
 - Additive / blend mode for live bindings
 - Patternable attachment shape properties and slot color `c`
 - Strudel upgrade policy (pinned at 1.2.5)
-- Standalone skel2d renderer as a Hydra source
+- Multiple independent skeletons and `anim` playback in the standalone Hydra renderer

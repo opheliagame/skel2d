@@ -36,6 +36,7 @@ sample: https://urraka.github.io/skel2d/#2327f320712b6f6e13be34c8a4e32747
     - [Defining the draw order](#defining-the-draw-order)
   - **Livecoding**
     - [Live patterns](#live-patterns)
+    - [Using skel2d inside Hydra](#using-skel2d-inside-hydra)
 
 #### Defining a skeleton hierarchy
 
@@ -594,3 +595,74 @@ s0.init({src: app.dom.canvas}) // use the skel2d canvas as a Hydra source
 Strudel (AGPL-3.0) is loaded only by the optional `src/skel2d_live.mjs` plugin. The rest of skel2d works
 without it. Run `npm install && npm test` to run the pattern tests. Design notes:
 [ADR 0001](docs/adr/0001-time-indexed-patterns.md).
+
+#### Using skel2d inside Hydra
+
+[src/skel2d_hydra.js](src/skel2d_hydra.js) renders a skel2d document and its `live` patterns to a
+transparent canvas. In the [Hydra editor](https://hydra.ojack.xyz), you can use that canvas as a source.
+The loader loads the other skel2d scripts from the same base URL, and Strudel from jsDelivr.
+
+**1. Serve the repo with CORS.** `python3 -m http.server` doesn't send CORS headers, so use:
+
+```bash
+npx --yes http-server -p 8799 --cors -c-1 -a 127.0.0.1
+curl -sI http://127.0.0.1:8799/src/skel2d_hydra.js | grep -i access-control   # Access-Control-Allow-Origin: *
+```
+
+**2. Load it in Hydra.** Open https://hydra.ojack.xyz, paste the code below and press **Ctrl+Shift+Enter** to
+run everything. Chrome asks whether the site may access your local network; click **Allow**. If you blocked it
+before, re-enable "Local network access" in the site settings (address bar icon) and reload.
+
+```js
+await loadScript("http://127.0.0.1:8799/src/skel2d_hydra.js")
+
+txt = await (await fetch("http://127.0.0.1:8799/examples/live-tapping-feet.skel2d")).text()
+sk = await skel2d(txt, { zoom: 2 })
+
+s0.init({ src: sk.canvas })
+src(s0).out()
+```
+
+Load documents with `fetch` rather than pasting them. Hydra's editor turns tabs into spaces, and skel2d
+needs tab indentation. A document pasted with spaces parses to nothing, without an error.
+
+**3. Livecode from Hydra.** Run single lines with Ctrl+Enter:
+
+```js
+sk.bone("foot_l").r("[0 40]*4")         // same values as in a live block
+sk.setcps(0.5)
+sk.hush()                               // stop all patterns
+sk.set(txt)                             // replace the skeleton and live block
+
+osc(10, 0.1, 1.2).layer(src(s0)).out()  // the canvas is transparent, so it layers
+
+// scatter n random copies
+n = 7
+c = Array.from({ length: n }, () => [Math.random() - .5, Math.random() - .5, .3 + Math.random() * .3])
+solid(1, 1, 1).layer(c.reduce((acc, [x, y, k]) =>
+	acc.add(src(s0).mask(shape(4, .7, 0)).scale(k).scroll(x, y)), solid(0, 0, 0, 0))).out()
+```
+
+`skel2d(source, options)` returns a Promise of an instance. The options are `width` and `height`
+(window size by default), `zoom`, `x`/`y` (offset from the center) and `background` (`[r, g, b, a]`,
+transparent by default). The instance has `canvas`, `set(source)`, `bone`, `slot`, `setcps`, `hush` and
+`stop()`.
+
+Limitations:
+
+- One skeleton per page: every instance shares the same set of live patterns.
+- Only `live` patterns play, not `anim` keyframe animations.
+
+Troubleshooting (see the browser console):
+
+| Error | Fix |
+| --- | --- |
+| `loopback address space` / `Permission was denied` | Allow local network access for hydra.ojack.xyz (step 2). |
+| `blocked by CORS policy` | Start the server with `--cors`. |
+| `skel2d is not defined` | `loadScript` failed. Check that the server is running and the URL is right. |
+| `skel2d live: …` | A pattern failed. Fix it and re-run. |
+| Nothing drawn, no error | The document is indented with spaces. Load it with `fetch`. |
+
+To use it without a local server, push the repo and load the loader from a public URL that sends CORS
+headers. For example, use GitHub Pages or
+`https://cdn.jsdelivr.net/gh/opheliagame/skel2d@<commit>/src/skel2d_hydra.js`.
