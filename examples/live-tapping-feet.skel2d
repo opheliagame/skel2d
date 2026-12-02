@@ -1,0 +1,71 @@
+# Size parameters are bones: shape corners are bound to them, so moving a bone resizes the shape.
+#   leg length  = foot_* x       (the leg's bottom corners are bound to the foot)
+#   foot length = toe_* x        foot depth = heel_* y / toe_* y
+# The legs extend 1000 units above the hip, so they reach past the top of the view. Drag the view down
+# until the tops of the legs are cut off by the top edge: the legs then hang from the frame, and the
+# hip bob never shows a gap. (Double-click "zoom to fit" frames the full legs; just drag again.)
+skeleton
+	hip y90
+	hip.leg_l x-8 r-90 l80
+		@ :path f#C33
+			M -1000,-12
+			L -1000,12
+			L 10,0:foot_l
+			L -10,0:foot_l
+			C
+	hip.leg_l.foot_l x140 r120 l45
+		@ :path f#922
+			M -10,0
+			L 0,0:heel_l
+			L 0,0:toe_l
+			L 0,10:toe_l
+			L 10,0
+			C
+	hip.leg_l.foot_l.heel_l x-14 y-18
+	hip.leg_l.foot_l.toe_l x44 y-18
+	hip.leg_r x8 r-90 l80
+		@ :path f#E55
+			M -1000,-12
+			L -1000,12
+			L 10,0:foot_r
+			L -10,0:foot_r
+			C
+	hip.leg_r.foot_r x140 r90 l45
+		@ :path f#B33
+			M -10,0
+			L 0,0:heel_r
+			L 0,0:toe_r
+			L 0,10:toe_r
+			L 10,0
+			C
+	hip.leg_r.foot_r.heel_r x-14 y-18
+	hip.leg_r.foot_r.toe_r x44 y-18
+
+order
+	@foot_r
+	@leg_r
+	@leg_l
+	@foot_l
+
+# Cmd+Enter (Ctrl+Enter) to start
+live 1cps
+	# left foot taps twice per cycle: ease-in lift, then accelerate into the floor ("si")
+	# the toe corner stretches forward on impact and the shin rocks back against the lift
+	foot_l
+		r "[0 25]*2".smooth("si")
+	toe_l
+		x "[4 0]*2".smooth("si")
+	leg_l
+		r "[0 3]*2".smooth("sio")
+
+	# right foot: same rhythm, shifted a quarter cycle so the feet alternate
+	foot_r
+		r "[0 25]*2".late(0.25).smooth("si")
+	toe_r
+		x "[4 0]*2".late(0.25).smooth("si")
+	leg_r
+		r "[0 3]*2".late(0.25).smooth("sio")
+
+	# the body bobs on every tap
+	hip
+		y "[0 2]*4".smooth("sio")

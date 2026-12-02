@@ -571,6 +571,12 @@ live 0.5cps                       # cycles per second (optional, default 0.5)
   During a rest, the last value is held.
 - `x`, `y` and `r` are offsets from the setup pose and `i`/`j` multiply it, as in animation timelines.
   Live values override keyframe animations for the same property.
+- Indentation must be tabs, as everywhere in the format. Copying from a web page often turns tabs
+  into spaces; Cmd/Ctrl+Enter then reports the first space-indented line.
+- Complete examples to paste into the editor: [examples/live-figure.skel2d](examples/live-figure.skel2d)
+  and [examples/live-tapping-feet.skel2d](examples/live-tapping-feet.skel2d). The tapping-feet example
+  binds path points to several bones, so joints bend without gaps, and uses control bones as size
+  parameters (moving a bone resizes the shapes bound to it, in the setup or from a pattern).
 - Re-evaluating swaps patterns without resetting the clock. If evaluation fails, the previous patterns
   keep playing and the error is shown. Removing the `live` block and re-evaluating stops everything.
 

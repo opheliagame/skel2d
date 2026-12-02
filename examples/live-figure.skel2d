@@ -1,0 +1,55 @@
+skeleton
+	hip y40
+		@hip :circle d14 f#555
+	hip.torso l60 r90
+		@torso :rect w14 h60 x30 r90 f#999
+	hip.torso.head x60
+		@head[open] :circle d36 f#FC8
+		@head[closed] :circle d30 f#C96
+	hip.torso.arm_l x50 r150 l40
+		@ :rect w40 h8 x20 f#36C
+	hip.torso.arm_l.hand_l x40
+		@ :circle d10 f#FC8
+	hip.torso.arm_r x50 r-150 l40
+		@ :rect w40 h8 x20 f#C36
+	hip.torso.arm_r.hand_r x40
+		@ :circle d10 f#FC8
+	hip.leg_l r-100 l50
+		@ :rect w50 h10 x25 f#333
+	hip.leg_r r-80 l50
+		@ :rect w50 h10 x25 f#333
+
+# press Cmd+Enter (Ctrl+Enter) to start the patterns, edit and press again to swap them
+live 0.5cps
+	# hip bounce: two eased bobs per cycle
+	hip
+		y "0 -8".fast(2).smooth("sio")
+
+	# torso sways continuously
+	torso
+		r sine.range(-6, 6)
+
+	# left arm: the cycle split into 3, middle slice holds two sub-steps
+	arm_l
+		r [0, [20, 35], 0]
+	hand_l
+		r "0 -30".smooth()
+
+	# right arm: mini-notation with a rest (~ holds the previous value)
+	arm_r
+		r "-10 ~ 40 [0 -20]".smooth("so")
+
+	# legs alternate a step every other cycle
+	leg_l
+		r "<0 15>".smooth("sio")
+	leg_r
+		r "<15 0>".smooth("sio")
+
+	# head nods, pulses in scale, and switches attachment every cycle
+	head
+		r "[0 -10]*2"
+		i "1 1.15".smooth("so")
+		j "1 1.15".smooth("so")
+	@head
+		@ "<open closed>"
+		a "1 0.6 1 1"

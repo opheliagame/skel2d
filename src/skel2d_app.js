@@ -807,9 +807,21 @@ Application.prototype.evaluate_live = function()
 		return;
 	}
 
+	// the format only understands tab indentation; space-indented lines (e.g. pasted from a web page)
+	// are silently ignored, which would otherwise look like patterns that never start
+	var space_line = this.editor.getValue().split("\n").findIndex(function(line) { return /^ +[^\s#]/.test(line); });
+
+	if (space_line !== -1)
+	{
+		this.show_message("line " + (space_line + 1) + " is indented with spaces, use tabs", 4000);
+		return;
+	}
+
 	try
 	{
+		var count = this.skeleton_data.live.bindings.length;
 		this.live.evaluate(this.skeleton_data.live);
+		this.show_message(count ? "live: " + count + " patterns at " + this.live.cps + "cps" : "live: stopped", 1500);
 	}
 	catch (err)
 	{
